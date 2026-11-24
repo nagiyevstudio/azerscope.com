@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AzerScope • Qlobal İstifadəçi Coğrafiyası</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+  <style>
+    :root {
+      --bg-dark: #060911;
+      --bg-card: rgba(15, 23, 42, 0.88);
+      --border: rgba(255, 255, 255, 0.1);
+      --accent-cyan: #38bdf8;
+      --accent-blue: #6366f1;
+      --accent-purple: #a855f7;
+      --accent-amber: #f59e0b;
+      --accent-pink: #ec4899;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: rgba(10, 15, 29, 0.95);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 1000;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.4);
+    }
+
+    .brand-title h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-badge {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-badge strong {
+      color: var(--accent-cyan);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .main-wrap {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #map {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: #060911;
+    }
+
+    /* Clean Floating Layer Controls with SVG icons */
+    .layer-controls {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      z-index: 800;
+      display: flex;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(16px);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .btn-layer {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .btn-layer:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .btn-layer.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Map Legend */
+    .map-legend {
+      position: absolute;
+      bottom: 24px;
+      left: 18px;
+      z-index: 800;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(16px);
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .dot-weather { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
+    .dot-spot { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
+
+    /* Pulse Markers */
+    .custom-pulse-marker {
+      width: 14px;
+      height: 14px;
+      background: var(--accent-cyan);
+      border: 2px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 16px var(--accent-cyan);
+      position: relative;
+    }
+
+    .custom-pulse-marker.marker-spot {
+      background: var(--accent-amber);
+      box-shadow: 0 0 16px var(--accent-amber);
+    }
+
+    .custom-pulse-marker::after {
+      content: '';
+      position: absolute;
+      top: -6px; left: -6px; right: -6px; bottom: -6px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      animation: pulse 2s infinite ease-out;
+    }
+
+    .custom-pulse-marker::after { border-color: var(--accent-cyan); }
+    .custom-pulse-marker.marker-spot::after { border-color: var(--accent-amber); }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 0.9; }
+      100% { transform: scale(2.8); opacity: 0; }
+    }
+
+    /* Popups */
+    .leaflet-popup-content-wrapper {
+      background: rgba(11, 17, 32, 0.98) !important;
+      color: #fff !important;
+      border-radius: 12px !important;
+      border: 1px solid rgba(56, 189, 248, 0.4) !important;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8) !important;
+    }
+
+    .leaflet-popup-tip { background: rgba(11, 17, 32, 0.98) !important; }
+
+    .clean-popup { padding: 8px 10px; }
+
+    .popup-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-weather {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .badge-saved_spot {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .clean-popup h3 { font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 2px; }
+    .clean-popup .country { color: var(--accent-amber); font-size: 0.8rem; font-weight: 700; }
+    .clean-popup .region { color: var(--text-muted); font-size: 0.76rem; margin-top: 3px; }
+    .clean-popup .coords { font-size: 0.72rem; color: #94a3b8; font-family: 'JetBrains Mono', monospace; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <header id="headerBar">
+    <div class="brand">
+      <div class="logo-badge">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+          <path d="M2 12h20"></path>
+        </svg>
+      </div>
+      <div class="brand-title">
+        <h1>AzerScope <span>• Qlobal İstifadəçi Coğrafiyası</span></h1>
+        <p>22 Ölkə • 194 Müşahidə və Proqnoz Məntəqəsi</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="stat-badge">
+        <span>Cəmi məntəqələr:</span>
+        <strong id="headerLocCount">194</strong>
+      </div>
+    </div>
+  </header>
+
+  <div class="main-wrap">
+    <div class="layer-controls">
+      <!-- Dark mode (Moon) -->
+      <button class="btn-layer active" data-layer="dark" title="Qaranlıq rejim" aria-label="Qaranlıq">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+      <!-- Satellite mode (Orbit) -->
+      <button class="btn-layer" data-layer="satellite" title="Peyk görüntüsü" aria-label="Peyk">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(30 12 12)"></ellipse>
+        </svg>
+      </button>
+      <!-- OSM Street Map mode (Folded Map) -->
+      <button class="btn-layer" data-layer="osm" title="Standart xəritə (OpenStreetMap)" aria-label="Xəritə">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+          <line x1="8" y1="2" x2="8" y2="18"></line>
+          <line x1="16" y1="6" x2="16" y2="22"></line>
+        </svg>
+      </button>
+      <!-- Topo mode (Mountains) -->
+      <button class="btn-layer" data-layer="topo" title="Relyef və dağlar" aria-label="Relyef">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m8 3 4 8 5-5 5 15H2L8 3z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="map-legend">
+      <div class="legend-item"><span class="legend-dot dot-weather"></span> Hava proqnozu sorğuları (136)</div>
+      <div class="legend-item"><span class="legend-dot dot-spot"></span> Dəqiq saxlanılmış müşahidə məkanları (58)</div>
+    </div>
+
+    <div id="map"></div>
+  </div>
+
+  <!-- Leaflet Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script>
+    const DEFAULT_LOCATIONS = [{"lat": -24.2, "lon": 15.6, "city": "Gibeon / Namib Səhrası Qoruğu", "region": "Hardap (Qaranlıq Səma Qoruğu)", "country": "Namibiya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 14.6, "lon": 121.0, "city": "Manila", "region": "National Capital Region", "country": "Filippin", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 21, "lon": 105.8, "city": "Hanoi", "region": "Ha Noi", "country": "Vyetnam", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 24.6, "lon": 46.6, "city": "Ər-Riyad", "region": "Ar Riyad", "country": "Səudiyyə Ərəbistanı", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 24.6, "lon": 46.8, "city": "Ər-Riyad", "region": "Ar Riyad", "country": "Səudiyyə Ərəbistanı", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 24.7, "lon": 46.7, "city": "Ər-Riyad", "region": "Ar Riyad", "country": "Səudiyyə Ərəbistanı", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 26.8, "lon": -16.2, "city": "Atlantik okeanı (Kanar adaları yaxınlığı)", "region": "Kanar adaları hövzəsi", "country": "Digər", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 32.4, "lon": -6.6, "city": "Bəni-Məllal", "region": "Beni Mellal-Khenifra", "country": "Mərakeş", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 33.4, "lon": 126.6, "city": "Çecu adası", "region": "Jeju-teukbyeoljachido", "country": "Cənubi Koreya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 36.8, "lon": -4.4, "city": "Malaqa", "region": "Andalucia", "country": "İspaniya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 36.8, "lon": 3.0, "city": "Əlcəzair", "region": "Alger", "country": "Əlcəzair", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 37.2, "lon": -122, "city": "Silikon Vadisi (Kaliforniya)", "region": "California", "country": "ABŞ", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 37.4, "lon": -122, "city": "San Jose", "region": "California", "country": "ABŞ", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 37.4, "lon": -122.2, "city": "San-Fransisko", "region": "California", "country": "ABŞ", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 37.5, "lon": -121.9, "city": "Fremont (Silikon Vadisi, Kaliforniya)", "region": "California", "country": "ABŞ", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 37.8, "lon": 27, "city": "Quşadası (Egey dənizi)", "region": "Voreio Aigaio", "country": "Yunanıstan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 37, "lon": 35.2, "city": "Adana", "region": "Adana", "country": "Türkiyə", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 38.8, "lon": -77.0, "city": "Washington", "region": "Maryland", "country": "ABŞ", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 38.8, "lon": 48.6, "city": "Lənkəran", "region": "Lankaran", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 38.8, "lon": 48.8, "city": "Lənkəran", "region": "Lankaran", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.2, "lon": 45.4, "city": "Naxçıvan", "region": "Naxcivan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.2, "lon": 45.6, "city": "Culfa", "region": "Naxcivan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.2, "lon": 45.8, "city": "Culfa", "region": "Naxcivan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.2, "lon": 46.8, "city": "Zəngilan", "region": "Zangilan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.2, "lon": 48.8, "city": "Neftcala", "region": "Neftcala", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.4, "lon": -74.6, "city": "Egg Harbor", "region": "New Jersey", "country": "ABŞ", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.4, "lon": 45.4, "city": "Babek", "region": "Naxcivan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.4, "lon": 45.8, "city": "Sisian", "region": "Syunik'", "country": "Sərhəd zonası", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.4, "lon": 49.2, "city": "Neftcala", "region": "Neftcala", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.6, "lon": 46.6, "city": "Laçın", "region": "Lacin", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.6, "lon": 47.2, "city": "Füzuli", "region": "Fuzuli", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.6, "lon": 47.6, "city": "Füzuli", "region": "Fuzuli", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.8, "lon": 46.2, "city": "Laçın", "region": "Lacin", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.8, "lon": 46.8, "city": "Xocalı", "region": "Xocali", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.8, "lon": 47.6, "city": "Beylagan", "region": "Beylaqan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.8, "lon": 49, "city": "Salyan", "region": "Salyan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.8, "lon": 49.4, "city": "Qaradağ (Bakı)", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39.8, "lon": 50.6, "city": "Caspian Sea", "region": "", "country": "Digər", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39, "lon": 45.6, "city": "Culfa", "region": "Naxcivan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 39, "lon": 48.6, "city": "Masallı", "region": "Masalli", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.2, "lon": 46, "city": "Kəlbəcər", "region": "Kalbacar", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.2, "lon": 46.6, "city": "Martakert", "region": "", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.2, "lon": 49.2, "city": "Xırdalan", "region": "Abseron", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.2, "lon": 49.6, "city": "Qaradağ (Bakı)", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 47.2, "city": "Barda", "region": "Barda", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 47.6, "city": "Ucar", "region": "Ucar", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 48.0, "city": "Ucar", "region": "Ucar", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 48.2, "city": "Kyurdarmir", "region": "Kurdamir", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 48.6, "city": "Şamaxı", "region": "Samaxi", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 48.7, "city": "Şamaxı", "region": "Samaxi", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 49, "city": "Gobustan", "region": "Qobustan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 49.2, "city": "Xırdalan", "region": "Abseron", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 49.3, "city": "Xırdalan", "region": "Abseron", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 49.6, "city": "Qaradağ (Bakı)", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 49.8, "city": "Bakı", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 49.9, "city": "Bakı", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 50, "city": "Surakhany raion", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.4, "lon": 50.2, "city": "Khazar", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.5, "lon": 49.2, "city": "Gobustan", "region": "Qobustan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.5, "lon": 50, "city": "Sabunchu raion", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.5, "lon": 50.2, "city": "Khazar", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.6, "lon": -8, "city": "Vizeu", "region": "Viseu", "country": "Portuqaliya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.6, "lon": 46.4, "city": "Göy-göl", "region": "Goygol", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.6, "lon": 46.8, "city": "Goranboy", "region": "Goranboy", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.6, "lon": 47.2, "city": "Yevlax", "region": "Yevlax", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.6, "lon": 48.4, "city": "Aghsu", "region": "Agsu", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.6, "lon": 48.6, "city": "Şamaxı", "region": "Samaxi", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.6, "lon": 48.8, "city": "Gobustan", "region": "Qobustan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.6, "lon": 49.6, "city": "Sumqayıt", "region": "Sumqayit", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.6, "lon": 49.8, "city": "Sabunchu raion", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.6, "lon": 50, "city": "Sabunchu raion", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 46, "city": "Şəmkir", "region": "Samkir", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 46.1, "city": "Şəmkir", "region": "Samkir", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 46.4, "city": "Samukh", "region": "Samux", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 47, "city": "Mingəçevir", "region": "Mingacevir", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 48.2, "city": "İsmayıllı", "region": "Ismayilli", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 48.4, "city": "İsmayıllı", "region": "Ismayilli", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 48.6, "city": "Şamaxı", "region": "Samaxi", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 48.8, "city": "Şamaxı", "region": "Samaxi", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 49, "city": "Khizi", "region": "Xizi", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 49.1, "city": "Khizi", "region": "Xizi", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 49.2, "city": "Khizi", "region": "Xizi", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.8, "lon": 49.4, "city": "Khizi", "region": "Xizi", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.9, "lon": 48.4, "city": "İsmayıllı", "region": "Ismayilli", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.9, "lon": 48.5, "city": "İsmayıllı", "region": "Ismayilli", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.9, "lon": 49.2, "city": "Khizi", "region": "Xizi", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40, "lon": -50, "city": "Şimali Atlantika okeanı", "region": "Açıq okean", "country": "Digər", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40, "lon": 116.4, "city": "Pekin", "region": "Beijing Shi", "country": "Çin", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40, "lon": 46, "city": "Kəlbəcər", "region": "Kalbacar", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40, "lon": 46.2, "city": "Kəlbəcər", "region": "Kalbacar", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.0, "lon": 47.0, "city": "Ağdam", "region": "Agdam", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40, "lon": 47.4, "city": "Aghjabadi", "region": "Agcabadi", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40, "lon": 48, "city": "İmişli", "region": "Imisli", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40, "lon": 48.4, "city": "Saatli", "region": "Saatli", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40, "lon": 49, "city": "Hacıqabul", "region": "Haciqabul", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40, "lon": 49.4, "city": "Qaradağ (Bakı)", "region": "Baki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.1, "lon": 48.4, "city": "Quba", "region": "Quba", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.2, "lon": 47.2, "city": "Şəki", "region": "Saki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.2, "lon": 47.4, "city": "Şəki", "region": "Saki", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.2, "lon": 48.4, "city": "Quba", "region": "Quba", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.2, "lon": 48.6, "city": "Quba", "region": "Quba", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.2, "lon": 48.8, "city": "Şabran", "region": "Sabran", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.2, "lon": 49.0, "city": "Şabran", "region": "Sabran", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.4, "lon": 48.4, "city": "Qusar", "region": "Qusar", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.4, "lon": 48.6, "city": "Quba", "region": "Quba", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.4, "lon": 48.8, "city": "Xaçmaz", "region": "Xacmaz", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.6, "lon": 48.4, "city": "Qusar", "region": "Qusar", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.6, "lon": 48.6, "city": "Xaçmaz", "region": "Xacmaz", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.8, "lon": 44.8, "city": "Tbilisi", "region": "Tbilisi", "country": "Gürcüstan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41.8, "lon": 48.6, "city": "Xaçmaz", "region": "Xacmaz", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41, "lon": 28.8, "city": "İstanbul", "region": "Istanbul", "country": "Türkiyə", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41, "lon": 45.4, "city": "Berd", "region": "Tavus", "country": "Sərhəd zonası", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41, "lon": 45.6, "city": "Tovuz", "region": "Tovuz", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41, "lon": 47.4, "city": "Oguz", "region": "Oguz", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41, "lon": 47.8, "city": "Qəbələ", "region": "Qabala", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41, "lon": 48, "city": "İsmayıllı", "region": "Ismayilli", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41, "lon": 48.4, "city": "Quba", "region": "Quba", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41, "lon": 49, "city": "Siyazan", "region": "Siyazan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 41, "lon": 49.2, "city": "Siyazan", "region": "Siyazan", "country": "Azərbaycan", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 42.2, "lon": -4.2, "city": "Kastroxeris", "region": "Castilla y Leon", "country": "İspaniya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 42.0, "lon": -83.4, "city": "Frençtaun (Miçiqan)", "region": "Michigan", "country": "ABŞ", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 45.6, "lon": -94.2, "city": "Le Sok (Minesota)", "region": "Minnesota", "country": "ABŞ", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 45, "lon": -93, "city": "Meyplvud (Minesota)", "region": "Minnesota", "country": "ABŞ", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 48.2, "lon": 11.6, "city": "Münxen", "region": "Bayern", "country": "Almaniya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 48.8, "lon": 2.2, "city": "Paris yaxınlığı (Velizi)", "region": "Ile-de-France", "country": "Fransa", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 49.4, "lon": 7.8, "city": "Kaiserslautern", "region": "Rheinland-Pfalz", "country": "Almaniya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 49, "lon": 2.2, "city": "Paris regionu", "region": "Ile-de-France", "country": "Fransa", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 50.8, "lon": 25.8, "city": "Lutsk", "region": "Volynska oblast", "country": "Ukrayna", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 50.8, "lon": 7, "city": "Vesselinq", "region": "Nordrhein-Westfalen", "country": "Almaniya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 51.2, "lon": 6.8, "city": "Düsseldorf", "region": "Nordrhein-Westfalen", "country": "Almaniya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 51.8, "lon": 7.6, "city": "Aşeberq", "region": "Nordrhein-Westfalen", "country": "Almaniya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 55.6, "lon": 37.4, "city": "Moskva", "region": "Moskva", "country": "Rusiya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 55.8, "lon": 38.4, "city": "Elektrostal", "region": "Moskovskaya oblast'", "country": "Rusiya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 56.2, "lon": 35.6, "city": "Lotoşino", "region": "Moskovskaya oblast'", "country": "Rusiya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 74, "lon": 56.8, "city": "Yeni Torpaq / Arktika (Novaya Zemlya)", "region": "Arkhangel'skaya oblast'", "country": "Rusiya", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 7.0, "lon": 80.6, "city": "Kotmale Division", "region": "Central Province", "country": "Şri-Lanka", "type": "weather", "source_label": "Hava proqnozu nöqtəsi"}, {"lat": 40.87215, "lon": 49.17811, "city": "Xızı", "region": "Xızı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 41.07949, "lon": 48.41632, "city": "Dərk (Quba)", "region": "Quba", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.48476, "lon": 49.24584, "city": "Cəngi (Qobustan)", "region": "Qobustan", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.65234, "lon": 48.61176, "city": "Şamaxı (Şirvani küç.)", "region": "Şamaxı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 38.71242, "lon": 48.77979, "city": "Lənkəran dağlıq zonası", "region": "Lənkəran", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 41.47254, "lon": 48.33312, "city": "Hil (Qusar)", "region": "Qusar", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.60735, "lon": 46.42742, "city": "Göy-göl / Daşkəsən ərazisi", "region": "Göy-göl", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 41.78434, "lon": 48.62124, "city": "Yalama - Nabran yolu", "region": "Xaçmaz", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.78282, "lon": 48.60025, "city": "Pirqulu (Şamaxı rəsədxanası yaxınlığı)", "region": "Şamaxı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 39.97722, "lon": 49.4128, "city": "Ələt / Şirvan sahili", "region": "Bakı / Qaradağ", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 51.20139, "lon": 6.79303, "city": "Düsseldorf", "region": "Nordrhein-Westfalen", "country": "Almaniya", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 41.07545, "lon": 47.46579, "city": "Oğuz (H.Z. Tağıyev küç.)", "region": "Oğuz", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.10655, "lon": 46.03821, "city": "Kəlbəcər dağları", "region": "Kəlbəcər", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 39.92979, "lon": 48.3038, "city": "Saatlı / Sabirabad ərazisi", "region": "Mərkəzi Aran", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.39045, "lon": 49.04553, "city": "Nardaran (Qobustan ərazisi)", "region": "Qobustan", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.89966, "lon": 49.19291, "city": "Siyəzən rayonu", "region": "Siyəzən", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.39584, "lon": 49.88221, "city": "Bakı", "region": "Bakı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.84344, "lon": 48.91553, "city": "Altıağac Milli Parkı", "region": "Xızı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.81524, "lon": 49.14661, "city": "Dizəvər (Xızı)", "region": "Xızı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.7517, "lon": 49.20176, "city": "Хызинский район, Азербайджан", "region": "", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.92519, "lon": 49.03928, "city": "Xızı / Siyəzən dağları", "region": "Xızı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.80435, "lon": 49.13433, "city": "Xızı meşələri", "region": "Xızı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.60895, "lon": 48.67627, "city": "Bakı-Şamaxı yolu", "region": "Şamaxı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 41.05443, "lon": 49.0886, "city": "Şabran / Dəvəçi ərazisi", "region": "Şabran", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.48083, "lon": 50.12702, "city": "Mərdəkan / Şüvəlan sahili", "region": "Bakı / Xəzər", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.16832, "lon": 49.24536, "city": "Qobustan qoruğu ərazisi", "region": "Qobustan", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.38948, "lon": 49.04586, "city": "Şıxzəyirli (Palçıq vulkanları)", "region": "Qobustan", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 41.78973, "lon": 48.66537, "city": "Yalama - Nabran yolu", "region": "Xaçmaz", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.05215, "lon": 46.08627, "city": "Kəlbəcər vadisi", "region": "Kəlbəcər", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.38804, "lon": 49.79144, "city": "Bakı", "region": "Bakı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 74.0558, "lon": 56.77734, "city": "Yeni Torpaq / Arktika (Novaya Zemlya)", "region": "Arktika", "country": "Rusiya", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.56608, "lon": 49.83088, "city": "Novxanı - Pirşağı sahili", "region": "Abşeron", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.37986, "lon": 49.81568, "city": "Bakı (Yasamal / Elmlər)", "region": "Bakı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.8655, "lon": 49.22291, "city": "Siyəzən / Beşbarmaq dağı", "region": "Siyəzən", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 39.76329, "lon": 46.75116, "city": "Şuşa (H. Məmmədov küç.)", "region": "Şuşa", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.89262, "lon": 48.40439, "city": "Həftəsov (İsmayıllı)", "region": "İsmayıllı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.69535, "lon": 48.5599, "city": "Şamaxı yaylası", "region": "Şamaxı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 26.79792, "lon": -16.20117, "city": "Atlantik okeanı (Kanar adaları yaxınlığı)", "region": "Kanar hövzəsi", "country": "Digər", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.81273, "lon": 48.25115, "city": "İsmayıllı meşələri", "region": "İsmayıllı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.63229, "lon": 48.63198, "city": "Şamaxı (N. Nərimanov küç.)", "region": "Şamaxı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.8536, "lon": 48.48468, "city": "Sarıbulaq (Dəmirçi kəndi yaxınlığı)", "region": "Şamaxı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.78081, "lon": 48.59673, "city": "ŞAO laboratoriyası (Şamaxı Astrofizika Rəsədxanası)", "region": "Şamaxı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.87346, "lon": 49.17822, "city": "Xızı astro-müşahidə məntəqəsi", "region": "Xızı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.89288, "lon": 48.83174, "city": "Dübrar dağı (2205 m zirvəsi yaxınlığı)", "region": "Xızı / Şamaxı silsiləsi", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.48368, "lon": 49.24413, "city": "Cəngi (Qobustan ərazisi)", "region": "Qobustan", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.89262, "lon": 48.40439, "city": "Хафтасов", "region": "", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.35965, "lon": 49.96341, "city": "Bakı", "region": "Bakı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.39367, "lon": 49.81419, "city": "Bakı", "region": "Bakı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.78641, "lon": 48.59108, "city": "Pirqulu (Şamaxı rəsədxanası yaxınlığı)", "region": "Şamaxı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 38.8824, "lon": -76.98126, "city": "Vaşinqton (Kolumbiya dairəsi)", "region": "Kolumbiya dairəsi", "country": "ABŞ", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.37842, "lon": 49.8422, "city": "Bakı (Füzuli küçəsi)", "region": "Bakı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.89288, "lon": 48.83174, "city": "Dübrar dağı (2205 m zirvəsi yaxınlığı)", "region": "Xızı / Şamaxı silsiləsi", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 41.56197, "lon": 48.43898, "city": "İmamqulukənd yolu", "region": "Qusar", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.48368, "lon": 49.24413, "city": "Cəngi (Qobustan ərazisi)", "region": "Qobustan", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.89262, "lon": 48.40439, "city": "Хафтасов", "region": "", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.87312, "lon": 49.17764, "city": "Хызы", "region": "", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.35964, "lon": 49.9634, "city": "Bakı", "region": "Bakı", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}, {"lat": 40.83381, "lon": 46.01349, "city": "Şəmkir (E. Hüseynov küç.)", "region": "Şəmkir", "country": "Azərbaycan", "type": "saved_spot", "source_label": "Dəqiq Müşahidə Məntəqəsi (GPS)"}];
+    const DATA_SOURCE_URL = window.GEOGRAPHY_DATA_URL || '';
+    let LOCATIONS = [...DEFAULT_LOCATIONS];
+
+    function normalizeLocation(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+
+      const lat = Number(raw.lat ?? raw.latitude ?? raw.latitudeNumber ?? raw.latitude_deg ?? raw.latitude_value);
+      const lon = Number(raw.lon ?? raw.lng ?? raw.longitude ?? raw.longitudeNumber ?? raw.longitude_deg ?? raw.longitude_value);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+
+      const country = raw.country || raw.countryName || raw.country_name || raw.country_code || 'Unknown';
+      const city = raw.city || raw.name || raw.locality || raw.title || raw.label || 'Unknown city';
+      const region = raw.region || raw.state || raw.admin || raw.regionName || raw.locality || '';
+
+      return {
+        lat,
+        lon,
+        city,
+        region,
+        country,
+        type: raw.type || 'weather',
+        source_label: raw.source_label || '',
+        countryCode: raw.countryCode || raw.country_code || '',
+        continent: raw.continent || ''
+      };
+    }
+
+    function parseRecordsPayload(payload) {
+      if (!payload) return [];
+      if (Array.isArray(payload)) return payload;
+      if (Array.isArray(payload.items)) return payload.items;
+      if (Array.isArray(payload.records)) return payload.records;
+      if (Array.isArray(payload.data)) return payload.data;
+      return [];
+    }
+
+    async function loadLocations() {
+      if (!DATA_SOURCE_URL) {
+        renderMarkers(LOCATIONS);
+        return;
+      }
+
+      try {
+        const response = await fetch(DATA_SOURCE_URL, { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        const records = parseRecordsPayload(payload);
+        const normalized = records
+          .map(normalizeLocation)
+          .filter(Boolean)
+          .filter(loc => Number.isFinite(loc.lat) && Number.isFinite(loc.lon));
+
+        LOCATIONS = normalized.length ? normalized : DEFAULT_LOCATIONS;
+        const headerCount = document.getElementById('headerLocCount');
+        if (headerCount) headerCount.textContent = LOCATIONS.length;
+        renderMarkers(LOCATIONS);
+      } catch (error) {
+        console.warn('Location source failed, falling back to local data:', error);
+        LOCATIONS = [...DEFAULT_LOCATIONS];
+        renderMarkers(LOCATIONS);
+      }
+    }
+
+    // Initialize Map
+    const map = L.map('map', {
+      center: [40.38, 49.88], // Baku Center
+      zoom: 8,
+      zoomControl: true,
+      attributionControl: false,
+      preferCanvas: true
+    });
+
+    // Base Layers definitions (Free, No watermarks)
+    const baseLayers = {
+      dark: L.layerGroup([
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 16,
+          attribution: '&copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
+        }),
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 16
+        })
+      ]),
+      satellite: L.layerGroup([
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18,
+          attribution: '&copy; Esri, Maxar, Earthstar Geographics'
+        }),
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18
+        })
+      ]),
+      osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }),
+      topo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18,
+        attribution: '&copy; Esri, USGS'
+      })
+    };
+
+    let currentBaseLayer = baseLayers.dark;
+    currentBaseLayer.addTo(map);
+
+    function setBaseLayer(layerKey) {
+      if (!baseLayers[layerKey]) return;
+
+      map.removeLayer(currentBaseLayer);
+      currentBaseLayer = baseLayers[layerKey];
+      currentBaseLayer.addTo(map);
+
+      document.querySelectorAll('.btn-layer').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.layer === layerKey);
+      });
+    }
+
+    document.querySelectorAll('.btn-layer').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setBaseLayer(btn.dataset.layer);
+      });
+    });
+
+    function createPulseIcon(type) {
+      const markerClass = type === 'saved_spot' ? 'marker-spot' : '';
+      return L.divIcon({
+        className: 'pulse-wrap',
+        html: `<div class="custom-pulse-marker ${markerClass}"></div>`,
+        iconSize: [14, 14],
+        iconAnchor: [7, 7]
+      });
+    }
+
+    // Render Markers
+    const markersLayer = L.layerGroup().addTo(map);
+
+    function renderMarkers(items) {
+      markersLayer.clearLayers();
+
+      items.forEach((loc) => {
+        const marker = L.marker([loc.lat, loc.lon], { icon: createPulseIcon(loc.type) });
+        const badgeLabel = loc.type === 'saved_spot' ? '📍 Saxlanılmış Məkan (GPS)' : '🌤️ Hava Proqnozu';
+        const popupContent = `
+          <div class="clean-popup">
+            <div class="popup-badge badge-${loc.type}">${badgeLabel}</div>
+            <h3>${loc.city}</h3>
+            <div class="country">${loc.country}</div>
+            ${loc.region ? `<div class="region">${loc.region}</div>` : ''}
+            <div class="coords">${Number(loc.lat).toFixed(4)}°, ${Number(loc.lon).toFixed(4)}°</div>
+          </div>
+        `;
+        marker.bindPopup(popupContent);
+        markersLayer.addLayer(marker);
+      });
+    }
+
+    // Initial render
+    loadLocations();
+  </script>
+</body>
+</html>

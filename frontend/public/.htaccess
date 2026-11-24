@@ -8,6 +8,9 @@
   RewriteRule ^privacy\.html$ /privacy [R=301,L]
   RewriteRule ^terms\.html$ /terms [R=301,L]
 
+  # User geography map
+  RewriteRule ^geography/?$ /geography.html [L]
+
   # Serve real files and folders as is.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
