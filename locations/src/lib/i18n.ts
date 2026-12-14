@@ -18,7 +18,6 @@ type UiStrings = {
   ecosystemNetwork: string;
   ecosystemApp: string;
   ecosystemLocations: string;
-  ecosystemShop: string;
   ecosystemTelegram: string;
 };
 
@@ -43,7 +42,6 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     ecosystemNetwork: "AZERSCOPE NETWORK",
     ecosystemApp: "Tətbiq",
     ecosystemLocations: "Məkanlar",
-    ecosystemShop: "Mağaza",
     ecosystemTelegram: "Telegram",
   },
   ru: {
@@ -66,7 +64,6 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     ecosystemNetwork: "AZERSCOPE NETWORK",
     ecosystemApp: "Приложение",
     ecosystemLocations: "Локации",
-    ecosystemShop: "Магазин",
     ecosystemTelegram: "Telegram",
   },
   en: {
@@ -89,7 +86,6 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     ecosystemNetwork: "AZERSCOPE NETWORK",
     ecosystemApp: "App",
     ecosystemLocations: "Locations",
-    ecosystemShop: "Shop",
     ecosystemTelegram: "Telegram",
   },
 };

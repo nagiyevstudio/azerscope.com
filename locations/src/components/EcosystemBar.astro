@@ -4,7 +4,7 @@ import { t } from "../lib/i18n";
 
 interface Props {
   lang: Lang;
-  current?: "app" | "locations" | "shop";
+  current?: "app" | "locations";
 }
 
 const { lang, current = "locations" } = Astro.props;
@@ -23,13 +23,6 @@ const sites = [
     url: `${BASE}/${lang}/`,
     isExternal: false,
     icon: "map-pin",
-  },
-  {
-    id: "shop",
-    name: t(lang, "ecosystemShop"),
-    url: "https://shop.azerscope.com/",
-    isExternal: true,
-    icon: "shopping-bag",
   },
 ];
 ---
@@ -70,13 +63,6 @@ const sites = [
                 <svg xmlns="http://www.w3.org/2000/svg" class:list={["h-3 w-3 shrink-0", isActive ? "text-gold-400 opacity-100" : "opacity-85"]} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>
                   <circle cx="12" cy="10" r="3"/>
-                </svg>
-              )}
-              {site.icon === "shopping-bag" && (
-                <svg xmlns="http://www.w3.org/2000/svg" class:list={["h-3 w-3 shrink-0", isActive ? "text-gold-400 opacity-100" : "opacity-85"]} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
-                  <path d="M3 6h18"/>
-                  <path d="M16 10a4 4 0 0 1-8 0"/>
                 </svg>
               )}
               <span>{site.name}</span>

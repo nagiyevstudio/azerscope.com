@@ -76,7 +76,6 @@ const Footer = () => {
           <ul>
             <li><Link to="/">{t('ecosystem.app')}</Link></li>
             <li><a href={`/locations/${langPath}/`}>{t('ecosystem.locations')}</a></li>
-            <li><a href="https://shop.azerscope.com/" target="_blank" rel="noopener noreferrer">{t('ecosystem.shop')} ↗</a></li>
             <li><a href="https://t.me/azerscope" target="_blank" rel="noopener noreferrer">{t('ecosystem.telegram')} ↗</a></li>
           </ul>
         </div>

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Smartphone, MapPin, ShoppingBag, ArrowUpRight } from 'lucide-react';
+import { Smartphone, MapPin, ArrowUpRight } from 'lucide-react';
 
 export const EcosystemBar = ({ current = 'app' }) => {
   const { t, i18n } = useTranslation();
@@ -20,13 +20,6 @@ export const EcosystemBar = ({ current = 'app' }) => {
       url: `/locations/${langPath}/`,
       isExternal: true,
       icon: MapPin,
-    },
-    {
-      id: 'shop',
-      name: t('ecosystem.shop'),
-      url: 'https://shop.azerscope.com/',
-      isExternal: true,
-      icon: ShoppingBag,
     },
   ];
 

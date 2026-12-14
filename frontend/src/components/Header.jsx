@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, X, Send, Smartphone, MapPin, ShoppingBag } from 'lucide-react';
+import { Menu, X, Send, Smartphone, MapPin } from 'lucide-react';
 import EcosystemBar from './EcosystemBar';
 
 const Header = () => {
@@ -32,7 +32,6 @@ const Header = () => {
   const ecosystemLinks = [
     { id: 'app', name: t('ecosystem.app'), desc: t('ecosystem.appDesc'), url: '/', active: true, icon: Smartphone },
     { id: 'locations', name: t('ecosystem.locations'), desc: t('ecosystem.locationsDesc'), url: `/locations/${langPath}/`, active: false, icon: MapPin },
-    { id: 'shop', name: t('ecosystem.shop'), desc: t('ecosystem.shopDesc'), url: 'https://shop.azerscope.com/', active: false, icon: ShoppingBag },
   ];
 
   const langs = ['AZ', 'RU', 'EN'];

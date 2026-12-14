@@ -214,10 +214,8 @@
     "network": "AZERSCOPE NETWORK",
     "app": "App",
     "locations": "Locations",
-    "shop": "Shop",
     "telegram": "Telegram",
     "appDesc": "Night sky planning app",
-    "locationsDesc": "Dark-sky spots and light pollution maps",
-    "shopDesc": "Astronomy equipment and gifts"
+    "locationsDesc": "Dark-sky spots and light pollution maps"
   }
 }
